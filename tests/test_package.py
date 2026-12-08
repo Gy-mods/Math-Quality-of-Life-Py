@@ -1,0 +1,93 @@
+"""Checks on the package as a whole: exports, docs, compatibility, README, CLI."""
+
+import ast
+import doctest
+import importlib.util
+import inspect
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import unittest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+sys.path.insert(0, str(SRC))
+
+import mathqol  # noqa: E402
+
+
+class PackageTests(unittest.TestCase):
+    def test_all_lists_every_public_function_once(self):
+        public = {name for name, value in vars(mathqol).items()
+                  if inspect.isfunction(value) and not name.startswith("_")}
+        self.assertEqual(public, set(mathqol.__all__))
+        self.assertEqual(len(mathqol.__all__), len(set(mathqol.__all__)))
+
+    def test_every_function_has_a_summary_and_an_example(self):
+        parser = doctest.DocTestParser()
+        for name in mathqol.__all__:
+            with self.subTest(name=name):
+                doc = inspect.getdoc(getattr(mathqol, name))
+                summary = doc.splitlines()[0]
+                self.assertTrue(summary.endswith("."))
+                self.assertLessEqual(len(summary), 80)
+                self.assertTrue(parser.get_examples(doc))
+
+    def test_source_is_python_3_8_syntax(self):
+        for path in SRC.rglob("*.py"):
+            with self.subTest(file=path.name):
+                ast.parse(path.read_text(encoding="utf-8"), str(path), feature_version=(3, 8))
+
+    def test_no_standard_library_features_newer_than_3_8(self):
+        forbidden = [
+            r"math\.lcm", r"\.removeprefix\(", r"\.removesuffix\(", r"itertools\.pairwise",
+            r"\.bit_count\(", r"functools\.cache\b", r"\bzoneinfo\b", r"\bgraphlib\b",
+            r"\b(list|dict|tuple|set|type)\[", r"\w \| None",
+        ]
+        for path in SRC.rglob("*.py"):
+            text = path.read_text(encoding="utf-8")
+            for pattern in forbidden:
+                with self.subTest(file=path.name, pattern=pattern):
+                    self.assertIsNone(re.search(pattern, text))
+
+    def test_readme_reference_is_up_to_date(self):
+        spec = importlib.util.spec_from_file_location("make_readme", ROOT / "scripts" / "make_readme.py")
+        make_readme = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(make_readme)
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertEqual(make_readme.current_reference(readme), make_readme.build_reference(),
+                         "README.md is out of date, run: python scripts/make_readme.py")
+
+    def test_version_lives_in_one_place(self):
+        self.assertRegex(mathqol.__version__, r"^\d+\.\d+\.\d+$")
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('dynamic = ["version"]', pyproject)
+        self.assertIn('version = { attr = "mathqol.__version__" }', pyproject)
+
+    def test_pyproject_metadata(self):
+        try:
+            import tomllib
+        except ImportError:
+            self.skipTest("tomllib needs Python 3.11 or newer")
+        project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        self.assertEqual(project["name"], "mathqol")
+        self.assertEqual(project["requires-python"], ">=3.8")
+        self.assertEqual(project["license"], "MIT")
+        self.assertTrue((ROOT / project["readme"]).is_file())
+        for name in project["license-files"]:
+            self.assertTrue((ROOT / name).is_file())
+
+    def test_command_line(self):
+        env = dict(os.environ, PYTHONPATH=str(SRC), PYTHONIOENCODING="utf-8")
+        result = subprocess.run(
+            [sys.executable, "-m", "mathqol", "roman"],
+            capture_output=True, text=True, encoding="utf-8", env=env, cwd=str(ROOT.parent),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("to_roman(n)", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

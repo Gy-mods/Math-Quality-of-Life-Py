@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mathqol"
+dynamic = ["version"]
+description = "Math: quality of life. Ready-made helpers for school and competition programming tasks: digit sums, primes, Roman numerals, time conversions and more."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "mathqol contributors" }]
+keywords = [
+    "math",
+    "education",
+    "school",
+    "competitive-programming",
+    "beginners",
+    "primes",
+    "roman-numerals",
+    "helpers",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Education",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+[project.urls]
+Homepage = "https://github.com/Gy-mods/Math-Quality-of-Life-Py"
+Issues = "https://github.com/Gy-mods/Math-Quality-of-Life-Py/issues"
+
+[tool.setuptools.dynamic]
+version = { attr = "mathqol.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
