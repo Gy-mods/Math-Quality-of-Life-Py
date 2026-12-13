@@ -4,12 +4,14 @@ import calendar
 import contextlib
 import datetime
 import io
+import itertools
 import math
 import pathlib
 import random
 import statistics
 import sys
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -242,6 +244,26 @@ class TextTests(unittest.TestCase):
                 mq.rle_decode(bad)
 
 
+class PeriodTests(unittest.TestCase):
+    def test_smallest_period_against_brute_force(self):
+        for length in range(0, 11):
+            for letters in itertools.product("ab", repeat=length):
+                text = "".join(letters)
+                expected = next(
+                    (text[:p] for p in range(1, length + 1)
+                     if length % p == 0 and text[:p] * (length // p) == text),
+                    "",
+                )
+                self.assertEqual(mq.smallest_period(text), expected, text)
+
+    def test_smallest_period_other_sequences(self):
+        self.assertEqual(mq.smallest_period([]), [])
+        self.assertEqual(mq.smallest_period((7, 7, 7)), (7,))
+        self.assertEqual(mq.smallest_period("aaaa"), "a")
+        self.assertEqual(mq.smallest_period("abaab"), "abaab")  # "aba" + "ab" is not a repetition
+        self.assertEqual(mq.smallest_period("ab" * 50000), "ab")
+
+
 class TimeAndDateTests(unittest.TestCase):
     def test_time_round_trips(self):
         for s in range(0, 2 * 86400, 997):
@@ -356,12 +378,156 @@ class ListTests(unittest.TestCase):
                 self.assertEqual(mq.binary_search(merged, target), expected)
 
 
+    def test_first_true_against_a_linear_scan(self):
+        rng = random.Random(5)
+        for _ in range(500):
+            low = rng.randint(-20, 20)
+            high = low + rng.randint(-2, 30)
+            threshold = rng.randint(low - 3, high + 3)
+            condition = lambda x, t=threshold: x >= t  # noqa: E731
+            expected = next((x for x in range(low, high + 1) if condition(x)), None)
+            self.assertEqual(mq.first_true(low, high, condition), expected)
+        self.assertIsNone(mq.first_true(5, 4, lambda x: True))
+        self.assertEqual(mq.first_true(3, 3, lambda x: True), 3)
+        self.assertEqual(mq.first_true(0, 2**62, lambda x: x * x > 10**30), 10**15 + 1)
+
+    def test_count_pairs_with_sum_against_brute_force(self):
+        rng = random.Random(6)
+        for _ in range(300):
+            items = [rng.randint(-5, 5) for _ in range(rng.randint(0, 12))]
+            total = rng.randint(-6, 6)
+            expected = sum(1 for a, b in itertools.combinations(items, 2) if a + b == total)
+            self.assertEqual(mq.count_pairs_with_sum(items, total), expected)
+        self.assertEqual(mq.count_pairs_with_sum([0.5, 1.5, 1.0, 1.0], 2.0), 2)
+        self.assertEqual(mq.count_pairs_with_sum([3], 6), 0)
+
+    def test_longest_increasing_subsequence_against_brute_force(self):
+        rng = random.Random(7)
+        for _ in range(400):
+            items = [rng.randint(0, 6) for _ in range(rng.randint(0, 12))]
+            for strict in (True, False):
+                result = mq.longest_increasing_subsequence(items, strict=strict)
+                self.assertTrue(mq.is_sorted(result, strict=strict))
+                rest = iter(items)
+                self.assertTrue(all(item in rest for item in result), "not a subsequence")
+                best = [1] * len(items)  # the classic slow method
+                for i in range(len(items)):
+                    for j in range(i):
+                        if items[j] < items[i] or (not strict and items[j] == items[i]):
+                            best[i] = max(best[i], best[j] + 1)
+                self.assertEqual(len(result), max(best, default=0))
+        self.assertEqual(mq.longest_increasing_subsequence([]), [])
+        self.assertEqual(mq.longest_increasing_subsequence("bcadef"), list("bcdef"))
+        self.assertEqual(len(mq.longest_increasing_subsequence(range(100000, 0, -1))), 1)
+
+
 class GridAndGeometryTests(unittest.TestCase):
     def test_neighbors(self):
         self.assertEqual(len(mq.neighbors(1, 1, 3, 3)), 8)
         self.assertEqual(len(mq.neighbors(0, 1, 3, 3)), 5)
         self.assertEqual(mq.neighbors(0, 0, 1, 1), [])
         self.assertEqual(mq.neighbors(0, 0, 2, 3, diagonal=False), [(0, 1), (1, 0)])
+
+    @staticmethod
+    def slow_distances(rows, start, wall, diagonal):
+        """Shortest steps by relaxing every cell until nothing changes."""
+        height, width = len(rows), len(rows[0])
+        steps = [[None] * width for _ in range(height)]
+        steps[start[0]][start[1]] = 0
+        changed = True
+        while changed:
+            changed = False
+            for r in range(height):
+                for c in range(width):
+                    if rows[r][c] == wall:
+                        continue
+                    for nr, nc in mq.neighbors(r, c, height, width, diagonal):
+                        if steps[nr][nc] is not None and (
+                            steps[r][c] is None or steps[nr][nc] + 1 < steps[r][c]
+                        ):
+                            steps[r][c] = steps[nr][nc] + 1
+                            changed = True
+        return steps
+
+    def test_grid_distances_against_brute_force(self):
+        rng = random.Random(8)
+        for _ in range(200):
+            height, width = rng.randint(1, 6), rng.randint(1, 6)
+            rows = ["".join(rng.choice("..#") for _ in range(width)) for _ in range(height)]
+            free = [(r, c) for r in range(height) for c in range(width) if rows[r][c] != "#"]
+            if not free:
+                continue
+            start = rng.choice(free)
+            for diagonal in (False, True):
+                self.assertEqual(mq.grid_distances(rows, start, diagonal=diagonal),
+                                 self.slow_distances(rows, start, "#", diagonal))
+
+    def test_grid_distances_inputs(self):
+        maze = """
+..#
+...
+"""
+        self.assertEqual(mq.grid_distances(maze, (0, 0)), [[0, 1, None], [1, 2, 3]])
+        numbers = [[0, 1, 0], [0, 0, 0]]
+        self.assertEqual(mq.grid_distances(numbers, (0, 0), wall=1), [[0, None, 4], [1, 2, 3]])
+        self.assertEqual(mq.grid_distances(["#  ", "  #"], (1, 0), wall="#"),
+                         [[None, 2, 3], [0, 1, None]])
+        for start in [(2, 0), (0, -1), (0, 3)]:
+            with self.assertRaises(ValueError):
+                mq.grid_distances(["...", "..."], start)
+        with self.assertRaises(ValueError):
+            mq.grid_distances(["#.."], (0, 0))
+        with self.assertRaises(ValueError):
+            mq.grid_distances(["...", ".."], (0, 0))
+        big = ["." * 300] * 300  # no recursion, so no RecursionError
+        self.assertEqual(mq.grid_distances(big, (0, 0))[299][299], 598)
+
+    def test_find_regions_against_label_spreading(self):
+        rng = random.Random(9)
+        for _ in range(200):
+            height, width = rng.randint(1, 6), rng.randint(1, 6)
+            rows = ["".join(rng.choice("ab#") for _ in range(width)) for _ in range(height)]
+            for value in (None, "#"):
+                for diagonal in (False, True):
+                    cells = [(r, c) for r in range(height) for c in range(width)
+                             if value is None or rows[r][c] == value]
+                    label = {cell: cell for cell in cells}
+                    changed = True
+                    while changed:
+                        changed = False
+                        for r, c in cells:
+                            for nr, nc in mq.neighbors(r, c, height, width, diagonal):
+                                if (nr, nc) in label and rows[nr][nc] == rows[r][c] \
+                                        and label[(nr, nc)] < label[(r, c)]:
+                                    label[(r, c)] = label[(nr, nc)]
+                                    changed = True
+                    expected = {}
+                    for cell in cells:
+                        expected.setdefault(label[cell], []).append(cell)
+                    regions = mq.find_regions(rows, value, diagonal)
+                    self.assertEqual(regions, [sorted(group) for group in expected.values()])
+
+    def test_find_regions_inputs(self):
+        self.assertEqual(mq.find_regions([]), [])
+        self.assertEqual(mq.find_regions(["..."], "#"), [])
+        self.assertEqual(mq.find_regions("#.\n.#", "#"), [[(0, 0)], [(1, 1)]])
+        self.assertEqual(mq.find_regions("#.\n.#", "#", diagonal=True), [[(0, 0), (1, 1)]])
+        self.assertEqual(mq.find_regions([[1, 1], [0, 1]], 1), [[(0, 0), (0, 1), (1, 1)]])
+        big = ["#" * 400] * 400  # no recursion, so no RecursionError
+        self.assertEqual(len(mq.find_regions(big, "#")[0]), 160000)
+
+    def test_follow_path(self):
+        self.assertEqual(mq.follow_path(""), [(0, 0)])
+        self.assertEqual(mq.follow_path("r d l u"), mq.follow_path("RDLU"))
+        self.assertEqual(mq.follow_path("NESW", start=(2, 2)),
+                         [(2, 2), (1, 2), (1, 3), (2, 3), (2, 2)])
+        self.assertEqual(mq.follow_path(["U", "U"])[-1], (-2, 0))
+        hungarian = {"F": (-1, 0), "L": (1, 0), "B": (0, -1), "J": (0, 1)}
+        self.assertEqual(mq.follow_path("JJL", directions=hungarian)[-1], (1, 2))
+        with self.assertRaises(ValueError):
+            mq.follow_path("RX")
+        with self.assertRaises(ValueError):
+            mq.follow_path("R", directions=hungarian)
 
     def test_triangles(self):
         self.assertFalse(mq.is_triangle(0, 1, 1))
@@ -380,6 +546,63 @@ class GridAndGeometryTests(unittest.TestCase):
         self.assertEqual(mq.polygon_perimeter(square), 8.0)
         self.assertEqual(mq.polygon_area(square), 4.0)
         self.assertEqual(mq.polygon_area(list(reversed(square))), 4.0)
+
+
+class GraphTests(unittest.TestCase):
+    def test_union_find_against_brute_force(self):
+        rng = random.Random(10)
+        for _ in range(200):
+            n = rng.randint(1, 12)
+            uf = mq.UnionFind(n)
+            group_of = {item: {item} for item in range(n)}
+            for _ in range(rng.randint(0, 15)):
+                a, b = rng.randrange(n), rng.randrange(n)
+                was_separate = group_of[a] is not group_of[b]
+                self.assertEqual(uf.union(a, b), was_separate)
+                if was_separate:
+                    merged = group_of[a] | group_of[b]
+                    for item in merged:
+                        group_of[item] = merged
+            for a in range(n):
+                self.assertEqual(uf.size(a), len(group_of[a]))
+                for b in range(n):
+                    self.assertEqual(uf.same(a, b), b in group_of[a])
+            expected = []
+            for item in range(n):
+                if sorted(group_of[item]) not in expected:
+                    expected.append(sorted(group_of[item]))
+            self.assertEqual(uf.groups(), expected)
+            self.assertEqual(uf.group_count(), len(expected))
+
+    def test_union_find_items(self):
+        uf = mq.UnionFind("abc", [("c", "a")])
+        self.assertEqual(uf.groups(), [["a", "c"], ["b"]])
+        self.assertFalse(uf.union("a", "c"))
+        self.assertTrue(uf.same("x", "x"))  # an unknown item joins as a new group
+        self.assertEqual(uf.group_count(), 3)
+        self.assertEqual(repr(uf), "<UnionFind [['a', 'c'], ['b'], ['x']]>")
+        empty = mq.UnionFind()
+        self.assertEqual((empty.groups(), empty.group_count()), ([], 0))
+        chain = mq.UnionFind(range(1, 100001), [(i, i + 1) for i in range(1, 100000)])
+        self.assertEqual(chain.size(1), 100000)
+        self.assertEqual(chain.group_count(), 1)
+
+    def test_topological_sort_against_brute_force(self):
+        rng = random.Random(11)
+        for _ in range(300):
+            n = rng.randint(1, 6)
+            pairs = [(rng.randrange(n), rng.randrange(n)) for _ in range(rng.randint(0, 7))]
+            valid = [order for order in itertools.permutations(range(n))
+                     if all(order.index(a) < order.index(b) for a, b in pairs)]
+            expected = list(min(valid)) if valid else None
+            self.assertEqual(mq.topological_sort(pairs, items=range(n)), expected, pairs)
+
+    def test_topological_sort_inputs(self):
+        self.assertEqual(mq.topological_sort([]), [])
+        self.assertEqual(mq.topological_sort([], items=[3, 1, 2]), [1, 2, 3])
+        self.assertEqual(mq.topological_sort([(1, 2), (1, 2)]), [1, 2])
+        self.assertIsNone(mq.topological_sort([(5, 5)]))
+        self.assertEqual(mq.topological_sort([("b", "a")], items="abc"), ["b", "a", "c"])
 
 
 class StatsAndCalcTests(unittest.TestCase):
@@ -426,6 +649,21 @@ class StatsAndCalcTests(unittest.TestCase):
                 self.assertAlmostEqual(a * x * x + b * x + c, 0, places=9)
 
 
+class InputTests(unittest.TestCase):
+    def test_read_ints_from_text(self):
+        self.assertEqual(mq.read_ints(""), [])
+        self.assertEqual(mq.read_ints("  4\t-2   10 \n"), [4, -2, 10])
+        self.assertEqual(mq.read_ints("1;2;;3;", sep=";"), [1, 2, 3])
+        with self.assertRaises(ValueError):
+            mq.read_ints("1 2.5")
+
+    def test_read_ints_from_input(self):
+        with mock.patch("sys.stdin", io.StringIO("3 4\n10 20 30\n")):
+            n, m = mq.read_ints()
+            numbers = mq.read_ints()
+        self.assertEqual((n, m, numbers), (3, 4, [10, 20, 30]))
+
+
 class ToolTests(unittest.TestCase):
     def capture(self, func, *args, **kwargs):
         buffer = io.StringIO()
@@ -439,6 +677,19 @@ class ToolTests(unittest.TestCase):
 
     def test_show_source_puts_imports_first(self):
         self.assertTrue(self.capture(mq.show_source, "primes_up_to").startswith("import math\n"))
+
+    def test_show_source_of_a_class(self):
+        with_docs = self.capture(mq.show_source, "UnionFind")
+        self.assertEqual(with_docs, self.capture(mq.show_source, mq.UnionFind))
+        self.assertTrue(with_docs.startswith("class UnionFind:\n"))
+        self.assertIn('"""Return True if a and b are in the same group."""', with_docs)
+        without_docs = self.capture(mq.show_source, "UnionFind", docstrings=False)
+        self.assertNotIn('"""', without_docs)
+        self.assertTrue(without_docs.startswith("class UnionFind:\n    def __init__("))
+
+    def test_show_source_of_a_function_with_a_nested_function(self):
+        code = self.capture(mq.show_source, "is_anagram", docstrings=False)
+        self.assertIn("-> bool:\n    def letters(text):", code)
 
     def test_show_source_unknown_name(self):
         with self.assertRaises(ValueError):

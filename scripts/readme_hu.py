@@ -13,9 +13,11 @@ TITLES = {
     "Time and date": "Idő és dátum",
     "Lists": "Listák",
     "Grids": "Rácsok",
+    "Graphs and groups": "Gráfok és csoportok",
     "Geometry": "Geometria",
     "Statistics": "Statisztika",
     "Rounding, percentages and equations": "Kerekítés, százalék, egyenletek",
+    "Reading input": "Bemenet beolvasása",
     "Tools": "Eszközök",
 }
 
@@ -76,6 +78,7 @@ SUMMARIES = {
     "hamming_distance": "Hány helyen tér el két egyforma hosszú szöveg (vagy lista).",
     "rle_encode": "Futáshossz-kódolás: minden betűsorozatból betű + darabszám lesz.",
     "rle_decode": "Visszafejti a futáshossz-kódolást: 'a3b2c1' -> 'aaabbc'.",
+    "smallest_period": "A legrövidebb részlet, amelyet egymás után többször leírva a teljes szöveget kapjuk.",
     # Idő és dátum
     "time_to_seconds": "Időpont átváltása az éjfél óta eltelt másodpercekre.",
     "seconds_to_time": "Másodpercek felírása 'óó:pp:mm' alakban.",
@@ -103,8 +106,17 @@ SUMMARIES = {
     "chunks": "Adott méretű darabokra vágja az elemeket; az utolsó lehet rövidebb.",
     "merge_sorted": "Két rendezett listát egy rendezett listává fésül össze.",
     "binary_search": "Bináris kereséssel megkeresi az elemet egy rendezett listában, és az első helyét adja.",
+    "first_true": "A legkisebb egész low és high között, amelyre a feltétel igaz (bináris keresés a válaszra).",
+    "count_pairs_with_sum": "Hány olyan i < j indexpár van, amelyre items[i] + items[j] == total.",
+    "longest_increasing_subsequence": "Egy leghosszabb növekvő részsorozat (az elemeinek nem kell szomszédosnak lenniük).",
     # Rácsok
     "neighbors": "A (sor, oszlop) mező szomszédai egy magasság x szélesség méretű rácson belül.",
+    "grid_distances": "Legalább hány lépés kell a kezdőmezőről a labirintus egyes mezőire (None: oda nem lehet eljutni).",
+    "find_regions": "A rács összefüggő területei (például a szigetek), mindegyik (sor, oszlop) párok listájaként.",
+    "follow_path": "Végigmegy egy 'RRDL'-hez hasonló lépéssoron, és visszaadja az összes érintett mezőt.",
+    # Gráfok és csoportok
+    "UnionFind": "Összevonható csoportok nyilvántartása (diszjunkt halmazok, unió-holvan).",
+    "topological_sort": "Úgy rendezi sorba a dolgokat, hogy minden (előbb, később) párban az első kerüljön előre.",
     # Geometria
     "distance": "Két pont távolsága (bármennyi koordinátával).",
     "is_triangle": "Igaz, ha a három hosszból háromszög szerkeszthető.",
@@ -121,6 +133,8 @@ SUMMARIES = {
     "round_half_up": "Kerekítés úgy, ahogy az iskolában: a feles értékek a nullától távolabbra kerekednek, 2.5-ből 3 lesz.",
     "percent": "Hány százaléka a rész az egésznek, kérésre kerekítve.",
     "solve_quadratic": "Megoldja az a*x^2 + b*x + c = 0 egyenletet; a valós megoldások növekvő sorrendben.",
+    # Bemenet beolvasása
+    "read_ints": "A bemenet következő sorában (vagy a megadott szövegben) álló egész számok.",
     # Eszközök
     "show_source": "Kiírja a függvény kódját mindazzal együtt, ami kell hozzá, bemásolható formában.",
     "cheatsheet": "Kiírja az összes függvényt egysoros leírással és példával.",

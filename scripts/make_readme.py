@@ -61,7 +61,7 @@ def main() -> None:
         text = text[:start] + "\n\n" + build_reference(language) + "\n\n" + text[end:]
     README.write_text(text, encoding="utf-8")
     count = sum(len(entries) for _, entries in tools._reference())
-    print(f"README.md updated: {count} functions, English and Hungarian")
+    print(f"README.md updated: {count} helpers, English and Hungarian")
 
 
 if __name__ == "__main__":

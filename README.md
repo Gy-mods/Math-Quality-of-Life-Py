@@ -4,10 +4,10 @@
 
 Ready-made helpers for the small calculations that school and competition
 programming tasks ask for again and again: digit sums, primes and divisors,
-Roman numerals, number bases, time conversions, longest runs and more.
+Roman numerals, number bases, time conversions, longest runs, mazes and more.
 Stop rewriting `digit_sum` for the hundredth time.
 
-- 92 small functions, each with an example (see the function reference below)
+- 102 ready-made helpers (101 functions and a class), each with an example
 - pure Python, no dependencies, Python 3.8 or newer
 - every function can print its own code, so you can paste it where you
   cannot install packages
@@ -38,6 +38,17 @@ import mathqol as mq
 
 mq.digital_root(9875)          # 2
 mq.weekday_name(2026, 12, 7)   # 'Monday'
+```
+
+A contest solution can start like this:
+
+```python
+from mathqol import read_ints, grid_distances
+
+height, width = read_ints()               # the first line of the input, e.g. "3 4"
+maze = [input() for _ in range(height)]   # then the rows of the maze
+steps = grid_distances(maze, (0, 0))      # fewest steps to every cell, None if unreachable
+print(steps[height - 1][width - 1])
 ```
 
 ## Find what you need
@@ -103,6 +114,10 @@ def is_perfect(n: int) -> bool:
   `nontrivial_divisors` (without 1 and n) make it clear which divisors you mean.
 - `weekday_name` and `month_name` always answer in English, whatever language
   your computer is set to.
+- `grid_distances` and `find_regions` do not use recursion, so a 1000 x 1000
+  grid works, where a recursive flood fill stops with `RecursionError`.
+- `count_pairs_with_sum` and `longest_increasing_subsequence` stay fast for a
+  million elements, where trying every pair would take hours.
 
 ## Function reference
 
@@ -183,6 +198,7 @@ def is_perfect(n: int) -> bool:
 | `hamming_distance(first, second)` | Count the positions where two equally long texts (or lists) differ. | `hamming_distance("karolin", "kathrin")` → `3` |
 | `rle_encode(text)` | Run-length encode a text: each run of a character becomes char + count. | `rle_encode("aaabbc")` → `'a3b2c1'` |
 | `rle_decode(code)` | Undo run-length encoding: 'a3b2c1' -> 'aaabbc'. | `rle_decode("a3b2c1")` → `'aaabbc'` |
+| `smallest_period(text)` | Return the shortest piece that, repeated, gives the whole text. | `smallest_period("abcabcabc")` → `'abc'` |
 
 ### Time and date
 
@@ -218,12 +234,25 @@ def is_perfect(n: int) -> bool:
 | `chunks(items, size)` | Cut the items into pieces of the given size; the last may be shorter. | `chunks([1, 2, 3, 4, 5, 6, 7], 3)` → `[[1, 2, 3], [4, 5, 6], [7]]` |
 | `merge_sorted(first, second)` | Merge two sorted lists into one sorted list. | `merge_sorted([1, 4, 9], [2, 3, 10])` → `[1, 2, 3, 4, 9, 10]` |
 | `binary_search(items, target)` | Find target in a sorted list by binary search; return its first index. | `binary_search([1, 3, 5, 7, 9], 7)` → `3` |
+| `first_true(low, high, condition)` | Return the smallest whole number in low..high for which condition is True. | `first_true(1, 100, lambda x: x * x >= 50)` → `8` |
+| `count_pairs_with_sum(items, total)` | Count the pairs of positions i < j where items[i] + items[j] == total. | `count_pairs_with_sum([1, 5, 3, 3], 6)` → `2` |
+| `longest_increasing_subsequence(items, strict=True)` | Return a longest increasing subsequence (its elements need not be neighbors). | `longest_increasing_subsequence([1, 5, 2, 3])` → `[1, 2, 3]` |
 
 ### Grids
 
 | Function | What it does | Example |
 | --- | --- | --- |
 | `neighbors(row, col, height, width, diagonal=True)` | Return the neighboring cells of (row, col) inside a height x width grid. | `neighbors(0, 0, 3, 3)` → `[(0, 1), (1, 0), (1, 1)]` |
+| `grid_distances(grid, start, wall='#', diagonal=False)` | Return the fewest steps from start to each cell of a maze (None: unreachable). | `grid_distances([".#.", "..."], (0, 0))` → `[[0, None, 4], [1, 2, 3]]` |
+| `find_regions(grid, value=None, diagonal=False)` | Return the connected regions (islands) of a grid as lists of (row, col). | `find_regions(["#.#", "#.."], "#")` → `[[(0, 0), (1, 0)], [(0, 2)]]` |
+| `follow_path(moves, start=(0, 0), directions=None)` | Walk along moves like "RRDL" and return every cell visited, start included. | `follow_path("RRU")` → `[(0, 0), (0, 1), (0, 2), (-1, 2)]` |
+
+### Graphs and groups
+
+| Function | What it does | Example |
+| --- | --- | --- |
+| `UnionFind(items=(), pairs=())` | Keep track of groups that can be merged ("disjoint sets", union-find). | `UnionFind(5, [(0, 1), (3, 4)]).groups()` → `[[0, 1], [2], [3, 4]]` |
+| `topological_sort(pairs, items=())` | Order things so that in every (before, after) pair, before comes first. | `topological_sort([(1, 3), (2, 3)])` → `[1, 2, 3]` |
 
 ### Geometry
 
@@ -252,6 +281,12 @@ def is_perfect(n: int) -> bool:
 | `round_half_up(x, digits=0)` | Round like in school: halves go away from zero, so 2.5 becomes 3. | `round_half_up(2.5)` → `3` |
 | `percent(part, whole, digits=None)` | Return what percent part is of whole, optionally rounded. | `percent(15, 60)` → `25.0` |
 | `solve_quadratic(a, b, c)` | Solve a\*x^2 + b\*x + c = 0; return the real solutions in increasing order. | `solve_quadratic(1, -3, 2)` → `[1.0, 2.0]` |
+
+### Reading input
+
+| Function | What it does | Example |
+| --- | --- | --- |
+| `read_ints(text=None, sep=None)` | Return the whole numbers on the next line of input, or in the given text. | `read_ints("3 5 7")` → `[3, 5, 7]` |
 
 ### Tools
 
@@ -284,10 +319,11 @@ MIT
 
 Kész függvények azokhoz az apró számításokhoz, amelyeket az iskolai és a
 versenyfeladatok újra és újra kérnek: számjegyösszeg, prímek és osztók, római
-számok, számrendszerek, időátváltás, leghosszabb szakaszok és még sok más.
+számok, számrendszerek, időátváltás, leghosszabb szakaszok, labirintusok és még
+sok más.
 Nem kell századszor is megírnod a `digit_sum`-ot.
 
-- 92 kis függvény, mindegyikhez példával (lásd lent a függvénylistát)
+- 102 kész segédeszköz (101 függvény és egy osztály), mindegyikhez példával
 - tiszta Python, nincs függősége, Python 3.8 vagy újabb kell hozzá
 - minden függvény ki tudja írni a saját kódját, így bemásolhatod oda is, ahol
   nem lehet csomagot telepíteni
@@ -321,6 +357,17 @@ import mathqol as mq
 
 mq.digital_root(9875)          # 2
 mq.weekday_name(2026, 12, 7)   # 'Monday'
+```
+
+Egy versenymegoldás így kezdődhet:
+
+```python
+from mathqol import read_ints, grid_distances
+
+height, width = read_ints()               # a bemenet első sora, például "3 4"
+maze = [input() for _ in range(height)]   # utána a labirintus sorai
+steps = grid_distances(maze, (0, 0))      # a legkevesebb lépés minden mezőig, None, ha elérhetetlen
+print(steps[height - 1][width - 1])
 ```
 
 ## Keresd meg, ami kell
@@ -390,6 +437,11 @@ def is_perfect(n: int) -> bool:
   gondolsz.
 - A `weekday_name` és a `month_name` mindig angolul válaszol, akármilyen nyelvre
   van állítva a gép.
+- A `grid_distances` és a `find_regions` nem használ rekurziót, ezért egy
+  1000 x 1000-es rácson is működik, ahol a rekurzív kitöltés `RecursionError`-ral
+  leáll.
+- A `count_pairs_with_sum` és a `longest_increasing_subsequence` egymillió elemre
+  is gyors, pedig az összes pár végigpróbálása órákig tartana.
 
 ## Függvénylista
 
@@ -470,6 +522,7 @@ def is_perfect(n: int) -> bool:
 | `hamming_distance(first, second)` | Hány helyen tér el két egyforma hosszú szöveg (vagy lista). | `hamming_distance("karolin", "kathrin")` → `3` |
 | `rle_encode(text)` | Futáshossz-kódolás: minden betűsorozatból betű + darabszám lesz. | `rle_encode("aaabbc")` → `'a3b2c1'` |
 | `rle_decode(code)` | Visszafejti a futáshossz-kódolást: 'a3b2c1' -> 'aaabbc'. | `rle_decode("a3b2c1")` → `'aaabbc'` |
+| `smallest_period(text)` | A legrövidebb részlet, amelyet egymás után többször leírva a teljes szöveget kapjuk. | `smallest_period("abcabcabc")` → `'abc'` |
 
 ### Idő és dátum
 
@@ -505,12 +558,25 @@ def is_perfect(n: int) -> bool:
 | `chunks(items, size)` | Adott méretű darabokra vágja az elemeket; az utolsó lehet rövidebb. | `chunks([1, 2, 3, 4, 5, 6, 7], 3)` → `[[1, 2, 3], [4, 5, 6], [7]]` |
 | `merge_sorted(first, second)` | Két rendezett listát egy rendezett listává fésül össze. | `merge_sorted([1, 4, 9], [2, 3, 10])` → `[1, 2, 3, 4, 9, 10]` |
 | `binary_search(items, target)` | Bináris kereséssel megkeresi az elemet egy rendezett listában, és az első helyét adja. | `binary_search([1, 3, 5, 7, 9], 7)` → `3` |
+| `first_true(low, high, condition)` | A legkisebb egész low és high között, amelyre a feltétel igaz (bináris keresés a válaszra). | `first_true(1, 100, lambda x: x * x >= 50)` → `8` |
+| `count_pairs_with_sum(items, total)` | Hány olyan i < j indexpár van, amelyre items[i] + items[j] == total. | `count_pairs_with_sum([1, 5, 3, 3], 6)` → `2` |
+| `longest_increasing_subsequence(items, strict=True)` | Egy leghosszabb növekvő részsorozat (az elemeinek nem kell szomszédosnak lenniük). | `longest_increasing_subsequence([1, 5, 2, 3])` → `[1, 2, 3]` |
 
 ### Rácsok
 
 | Függvény | Mit csinál | Példa |
 | --- | --- | --- |
 | `neighbors(row, col, height, width, diagonal=True)` | A (sor, oszlop) mező szomszédai egy magasság x szélesség méretű rácson belül. | `neighbors(0, 0, 3, 3)` → `[(0, 1), (1, 0), (1, 1)]` |
+| `grid_distances(grid, start, wall='#', diagonal=False)` | Legalább hány lépés kell a kezdőmezőről a labirintus egyes mezőire (None: oda nem lehet eljutni). | `grid_distances([".#.", "..."], (0, 0))` → `[[0, None, 4], [1, 2, 3]]` |
+| `find_regions(grid, value=None, diagonal=False)` | A rács összefüggő területei (például a szigetek), mindegyik (sor, oszlop) párok listájaként. | `find_regions(["#.#", "#.."], "#")` → `[[(0, 0), (1, 0)], [(0, 2)]]` |
+| `follow_path(moves, start=(0, 0), directions=None)` | Végigmegy egy 'RRDL'-hez hasonló lépéssoron, és visszaadja az összes érintett mezőt. | `follow_path("RRU")` → `[(0, 0), (0, 1), (0, 2), (-1, 2)]` |
+
+### Gráfok és csoportok
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `UnionFind(items=(), pairs=())` | Összevonható csoportok nyilvántartása (diszjunkt halmazok, unió-holvan). | `UnionFind(5, [(0, 1), (3, 4)]).groups()` → `[[0, 1], [2], [3, 4]]` |
+| `topological_sort(pairs, items=())` | Úgy rendezi sorba a dolgokat, hogy minden (előbb, később) párban az első kerüljön előre. | `topological_sort([(1, 3), (2, 3)])` → `[1, 2, 3]` |
 
 ### Geometria
 
@@ -539,6 +605,12 @@ def is_perfect(n: int) -> bool:
 | `round_half_up(x, digits=0)` | Kerekítés úgy, ahogy az iskolában: a feles értékek a nullától távolabbra kerekednek, 2.5-ből 3 lesz. | `round_half_up(2.5)` → `3` |
 | `percent(part, whole, digits=None)` | Hány százaléka a rész az egésznek, kérésre kerekítve. | `percent(15, 60)` → `25.0` |
 | `solve_quadratic(a, b, c)` | Megoldja az a\*x^2 + b\*x + c = 0 egyenletet; a valós megoldások növekvő sorrendben. | `solve_quadratic(1, -3, 2)` → `[1.0, 2.0]` |
+
+### Bemenet beolvasása
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `read_ints(text=None, sep=None)` | A bemenet következő sorában (vagy a megadott szövegben) álló egész számok. | `read_ints("3 5 7")` → `[3, 5, 7]` |
 
 ### Eszközök
 

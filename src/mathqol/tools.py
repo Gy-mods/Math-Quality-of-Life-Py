@@ -25,37 +25,65 @@ def _global_names(code) -> set:
     return names
 
 
-def _collect(func, ordered: list, modules: set, seen: set) -> None:
-    """Add func and every package function it uses to `ordered` (helpers first)."""
-    if func in seen:
+def _functions_of(item) -> list:
+    """Return [item] for a function, or the functions inside a class."""
+    if not isinstance(item, type):
+        return [item]
+    functions = []
+    for value in vars(item).values():
+        if isinstance(value, (staticmethod, classmethod)):
+            value = value.__func__
+        if isinstance(value, property):
+            functions.extend(f for f in (value.fget, value.fset, value.fdel) if f)
+        elif isinstance(value, types.FunctionType):
+            functions.append(value)
+    return functions
+
+
+def _collect(item, ordered: list, modules: set, seen: set) -> None:
+    """Add item and every package function or class it uses to `ordered` (helpers first)."""
+    if item in seen:
         return
-    seen.add(func)
-    for name in sorted(_global_names(func.__code__)):
-        value = func.__globals__.get(name)
-        if isinstance(value, types.ModuleType):
-            modules.add(value.__name__)
-        elif isinstance(value, types.FunctionType) and value.__module__.startswith(_PACKAGE + "."):
-            _collect(value, ordered, modules, seen)
-    ordered.append(func)
+    seen.add(item)
+    for func in _functions_of(item):
+        for name in sorted(_global_names(func.__code__)):
+            value = func.__globals__.get(name)
+            if isinstance(value, types.ModuleType):
+                modules.add(value.__name__)
+            elif isinstance(value, (types.FunctionType, type)) and getattr(
+                value, "__module__", ""
+            ).startswith(_PACKAGE + "."):
+                _collect(value, ordered, modules, seen)
+    ordered.append(item)
 
 
 def _strip_docstring(source: str) -> str:
-    """Remove the docstring from the source code of one function."""
-    function = ast.parse(source).body[0]
-    first = function.body[0]
-    if (
-        isinstance(first, ast.Expr)
-        and isinstance(first.value, ast.Constant)
-        and isinstance(first.value.value, str)
-    ):
-        lines = source.splitlines(keepends=True)
-        del lines[first.lineno - 1:first.end_lineno]
-        source = "".join(lines)
-    return source
+    """Remove the docstrings from the source code of a function or class.
+
+    The docstrings of methods and nested functions go too, each with the
+    blank line that follows it.
+    """
+    lines = source.splitlines(keepends=True)
+    spans = []
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            first = node.body[0]
+            if (
+                isinstance(first, ast.Expr)
+                and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)
+            ):
+                end = first.end_lineno
+                if end < len(lines) and not lines[end].strip():
+                    end += 1
+                spans.append((first.lineno - 1, end))
+    for start, end in sorted(spans, reverse=True):
+        del lines[start:end]
+    return "".join(lines)
 
 
 def _resolve(func):
-    """Accept a function or the name of one of the package's functions."""
+    """Accept a function or class, or the name of one from the package."""
     if isinstance(func, str):
         package = sys.modules[_PACKAGE]
         if func not in package.__all__:
@@ -90,8 +118,8 @@ def show_source(func, docstrings: bool = True) -> None:
     """Print a function's code and everything it needs, ready to copy.
 
     Handy where you cannot install packages (exams, contests, online judges):
-    paste the printed code into your program. Give the function itself or
-    its name; docstrings=False leaves the documentation out.
+    paste the printed code into your program. Give the function (or class)
+    itself or its name; docstrings=False leaves the documentation out.
 
     >>> show_source("digit_sum", docstrings=False)
     def digit_sum(n: int) -> int:

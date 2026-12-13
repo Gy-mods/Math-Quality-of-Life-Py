@@ -21,7 +21,8 @@ import mathqol  # noqa: E402
 class PackageTests(unittest.TestCase):
     def test_all_lists_every_public_function_once(self):
         public = {name for name, value in vars(mathqol).items()
-                  if inspect.isfunction(value) and not name.startswith("_")}
+                  if (inspect.isfunction(value) or inspect.isclass(value))
+                  and not name.startswith("_")}
         self.assertEqual(public, set(mathqol.__all__))
         self.assertEqual(len(mathqol.__all__), len(set(mathqol.__all__)))
 
@@ -82,8 +83,8 @@ class PackageTests(unittest.TestCase):
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         count = len(mathqol.__all__)
-        self.assertIn(f"{count} small functions", readme)
-        self.assertIn(f"{count} kis függvény", readme)
+        self.assertIn(f"{count} ready-made helpers", readme)
+        self.assertIn(f"{count} kész segédeszköz", readme)
         expected = tools._snippet("is_perfect", docstrings=False)
         blocks = readme.split('>>> show_source("is_perfect", docstrings=False)\n')[1:]
         self.assertEqual(len(blocks), 2)  # the English and the Hungarian part

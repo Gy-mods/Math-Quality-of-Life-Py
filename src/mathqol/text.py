@@ -1,7 +1,7 @@
 """Text
 
-Palindromes, anagrams, vowels, accents, words, spacing, Hamming distance and
-run-length encoding.
+Palindromes, anagrams, vowels, accents, words, spacing, Hamming distance,
+run-length encoding and repeating patterns.
 """
 
 import re
@@ -139,3 +139,33 @@ def rle_decode(code: str) -> str:
     if "".join(ch + count for ch, count in pairs) != code:
         raise ValueError(f"not a valid run-length code: {code!r}")
     return "".join(ch * int(count) for ch, count in pairs)
+
+
+def smallest_period(text):
+    """Return the shortest piece that, repeated, gives the whole text.
+
+    If the text is not a repetition of a shorter piece, the whole text comes
+    back, so the text is periodic exactly when the result is shorter.
+    len(text) // len(result) tells how many times the piece repeats. Works
+    for lists too.
+
+    >>> smallest_period("abcabcabc")
+    'abc'
+    >>> smallest_period("abcabcab")
+    'abcabcab'
+    >>> smallest_period([1, 2, 1, 2])
+    [1, 2]
+    """
+    n = len(text)
+    if n == 0:
+        return text[:0]
+    border = [0] * n  # border[i]: longest proper start of text[:i + 1] that is also its end
+    for i in range(1, n):
+        k = border[i - 1]
+        while k and text[i] != text[k]:
+            k = border[k - 1]
+        if text[i] == text[k]:
+            k += 1
+        border[i] = k
+    period = n - border[-1]
+    return text[:period] if n % period == 0 else text[:]

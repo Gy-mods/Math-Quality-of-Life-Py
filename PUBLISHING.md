@@ -22,7 +22,7 @@ After this, anyone can install the package with `pip install mathqol`.
 
 Run these in the project folder (the one with `pyproject.toml`).
 
-1. Raise `__version__` in `src/mathqol/__init__.py`, for example 0.1.0 → 0.1.1.
+1. Raise `__version__` in `src/mathqol/__init__.py`, for example 0.2.0 → 0.2.1.
    PyPI never accepts the same version twice, not even after deleting it.
 2. Run the tests:
 

@@ -2,7 +2,7 @@
 
 Ready-made helpers for the small calculations that school and competition
 programming tasks ask for again and again: digit sums, primes, Roman numerals,
-number bases, time conversions, longest runs and more.
+number bases, time conversions, longest runs, mazes and more.
 
 >>> from mathqol import digit_sum, to_roman, max_indices
 >>> digit_sum(1234)
@@ -35,14 +35,19 @@ from .geometry import (
     polygon_perimeter,
     triangle_area,
 )
-from .grid import neighbors
+from .graphs import UnionFind, topological_sort
+from .grid import find_regions, follow_path, grid_distances, neighbors
+from .inputs import read_ints
 from .lists import (
     binary_search,
     chunks,
+    count_pairs_with_sum,
     differences,
     duplicates,
+    first_true,
     frequencies,
     is_sorted,
+    longest_increasing_subsequence,
     longest_run,
     max_indices,
     merge_sorted,
@@ -97,6 +102,7 @@ from .text import (
     remove_accents,
     rle_decode,
     rle_encode,
+    smallest_period,
     words,
 )
 from .timedate import (
@@ -113,7 +119,7 @@ from .timedate import (
 )
 from .tools import cheatsheet, show_source
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 # The order here is the order of cheatsheet() and of the README reference.
 __all__ = [
@@ -173,6 +179,7 @@ __all__ = [
     "hamming_distance",
     "rle_encode",
     "rle_decode",
+    "smallest_period",
     # Time and date
     "time_to_seconds",
     "seconds_to_time",
@@ -200,8 +207,17 @@ __all__ = [
     "chunks",
     "merge_sorted",
     "binary_search",
+    "first_true",
+    "count_pairs_with_sum",
+    "longest_increasing_subsequence",
     # Grids
     "neighbors",
+    "grid_distances",
+    "find_regions",
+    "follow_path",
+    # Graphs and groups
+    "UnionFind",
+    "topological_sort",
     # Geometry
     "distance",
     "is_triangle",
@@ -218,6 +234,8 @@ __all__ = [
     "round_half_up",
     "percent",
     "solve_quadratic",
+    # Reading input
+    "read_ints",
     # Tools
     "show_source",
     "cheatsheet",

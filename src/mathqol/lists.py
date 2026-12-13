@@ -1,9 +1,12 @@
 """Lists
 
 Every position of the maximum or minimum, runs of neighboring elements,
-frequencies, partitioning, duplicates, differences, peaks, chunks, merging
-and binary search.
+frequencies, partitioning, duplicates, differences, peaks, chunks, merging,
+binary search (also on the answer), pairs with a given sum and the longest
+increasing subsequence.
 """
+
+import bisect
 
 
 def max_indices(items, key=None) -> list:
@@ -242,3 +245,83 @@ def binary_search(items, target) -> int:
     if low < len(items) and items[low] == target:
         return low
     return -1
+
+
+def first_true(low: int, high: int, condition):
+    """Return the smallest whole number in low..high for which condition is True.
+
+    The condition must be False up to some point and True from there on;
+    binary search then finds that point in a few dozen steps, even among
+    billions of numbers. Returns None if condition(high) is False. For the
+    largest number where something still holds, search for the first one
+    where it does not and subtract 1.
+
+    >>> first_true(1, 100, lambda x: x * x >= 50)
+    8
+    >>> first_true(0, 10**12, lambda x: 7 * x >= 10**12)
+    142857142858
+    """
+    if low > high or not condition(high):
+        return None
+    while low < high:
+        middle = (low + high) // 2
+        if condition(middle):
+            high = middle
+        else:
+            low = middle + 1
+    return low
+
+
+def count_pairs_with_sum(items, total) -> int:
+    """Count the pairs of positions i < j where items[i] + items[j] == total.
+
+    Fast even for a million numbers, because it does not try every pair.
+
+    >>> count_pairs_with_sum([1, 5, 3, 3], 6)
+    2
+    >>> count_pairs_with_sum([2, 2, 2], 4)
+    3
+    """
+    seen = {}
+    count = 0
+    for item in items:
+        count += seen.get(total - item, 0)
+        seen[item] = seen.get(item, 0) + 1
+    return count
+
+
+def longest_increasing_subsequence(items, strict: bool = True) -> list:
+    """Return a longest increasing subsequence (its elements need not be neighbors).
+
+    strict=False allows equal elements as well (non-decreasing). When there
+    are several longest ones you get one of them; len() of the result is the
+    length. Fast even for a million elements.
+
+    >>> longest_increasing_subsequence([1, 5, 2, 3])
+    [1, 2, 3]
+    >>> longest_increasing_subsequence([3, 1, 4, 1, 5, 9, 2, 6])
+    [1, 4, 5, 6]
+    >>> longest_increasing_subsequence([2, 2, 1, 2], strict=False)
+    [2, 2, 2]
+    """
+    items = list(items)
+    find_place = bisect.bisect_left if strict else bisect.bisect_right
+    tails = []  # tails[k]: smallest last element of an increasing subsequence of length k+1
+    tail_positions = []  # the positions of those elements in items
+    previous = [None] * len(items)
+    for i, item in enumerate(items):
+        k = find_place(tails, item)
+        if k > 0:
+            previous[i] = tail_positions[k - 1]
+        if k == len(tails):
+            tails.append(item)
+            tail_positions.append(i)
+        else:
+            tails[k] = item
+            tail_positions[k] = i
+    result = []
+    i = tail_positions[-1] if tail_positions else None
+    while i is not None:
+        result.append(items[i])
+        i = previous[i]
+    return result[::-1]
