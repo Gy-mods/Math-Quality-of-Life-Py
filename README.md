@@ -1,5 +1,7 @@
 # mathqol: Math, quality of life
 
+*Magyar leírás: lejjebb, a [mathqol magyarul](#mathqol-magyarul) résznél.*
+
 Ready-made helpers for the small calculations that school and competition
 programming tasks ask for again and again: digit sums, primes and divisors,
 Roman numerals, number bases, time conversions, longest runs and more.
@@ -266,12 +268,299 @@ The source code lives at https://github.com/Gy-mods/Math-Quality-of-Life-Py.
 
 ```
 python -m unittest discover -s tests   # run the tests (every example above is a test too)
-python scripts/make_readme.py          # refresh the function reference in this file
+python scripts/make_readme.py          # refresh both function references in this file
 ```
 
 Releasing a new version to PyPI is described in
 [PUBLISHING.md](https://github.com/Gy-mods/Math-Quality-of-Life-Py/blob/main/PUBLISHING.md).
 
 ## License
+
+MIT
+
+---
+
+# mathqol magyarul
+
+Kész függvények azokhoz az apró számításokhoz, amelyeket az iskolai és a
+versenyfeladatok újra és újra kérnek: számjegyösszeg, prímek és osztók, római
+számok, számrendszerek, időátváltás, leghosszabb szakaszok és még sok más.
+Nem kell századszor is megírnod a `digit_sum`-ot.
+
+- 92 kis függvény, mindegyikhez példával (lásd lent a függvénylistát)
+- tiszta Python, nincs függősége, Python 3.8 vagy újabb kell hozzá
+- minden függvény ki tudja írni a saját kódját, így bemásolhatod oda is, ahol
+  nem lehet csomagot telepíteni
+
+A függvények neve és a beépített súgó angol, hogy bárki használhassa; ez a rész
+a magyar ismertető.
+
+## Telepítés
+
+```
+pip install mathqol
+```
+
+## Gyors kezdés
+
+```python
+from mathqol import digit_sum, is_prime, to_roman, max_indices, longest_run, time_to_seconds
+
+digit_sum(1234)                                # 10
+is_prime(97)                                   # True
+to_roman(2026)                                 # 'MMXXVI'
+max_indices([3, 7, 2, 7])                      # [1, 3]  a maximum összes helye
+longest_run([0, 5, 6, 0, 7], lambda x: x > 0)  # (1, 2)  kezdőhely és hossz
+time_to_seconds("01:02:03")                    # 3723
+```
+
+Vagy legyen kéznél az egész eszköztár:
+
+```python
+import mathqol as mq
+
+mq.digital_root(9875)          # 2
+mq.weekday_name(2026, 12, 7)   # 'Monday'
+```
+
+## Keresd meg, ami kell
+
+```python
+import mathqol
+
+mathqol.cheatsheet()           # az összes függvény egy-egy példával
+mathqol.cheatsheet("prime")    # csak azok, amelyek nevében vagy leírásában ott a "prime" szó
+help(mathqol.runs)             # egy függvény teljes leírása
+```
+
+Ugyanez parancssorból:
+
+```
+python -m mathqol
+python -m mathqol time
+```
+
+A `cheatsheet` az angol nevekben és leírásokban keres, ezért angol szót adj meg neki.
+
+## Nem telepíthetsz csomagot? Másold be a kódot
+
+Dolgozatokon, programozási versenyeken és online értékelőkben általában nem
+lehet semmit telepíteni `pip install`-lal. A `show_source` kiírja a függvényt
+mindazzal együtt, ami kell hozzá, és ezt egyszerűen bemásolhatod a megoldásodba:
+
+```python
+>>> from mathqol import show_source
+>>> show_source("is_perfect", docstrings=False)
+import math
+
+
+def divisors(n: int) -> list:
+    n = abs(n)
+    if n == 0:
+        raise ValueError("every number divides 0, so divisors(0) has no answer")
+    small, large = [], []
+    for d in range(1, math.isqrt(n) + 1):
+        if n % d == 0:
+            small.append(d)
+            if d != n // d:
+                large.append(n // d)
+    return small + large[::-1]
+
+
+def proper_divisors(n: int) -> list:
+    return divisors(n)[:-1]
+
+
+def is_perfect(n: int) -> bool:
+    return n > 1 and sum(proper_divisors(n)) == n
+```
+
+## Apró csapdák, amelyektől megkímél
+
+- A `round_half_up(2.5)` eredménye `3`. A Python saját `round(2.5)`-je `2`-t
+  ad, mert a feles értékeket a legközelebbi páros számra kerekíti, a
+  `round(2.675, 2)` pedig a lebegőpontos ábrázolás miatt `2.67`.
+- A `max_indices`, a `min_indices` és a `most_common` holtversenynél minden
+  elemet visszaad, nem csak az elsőt.
+- Az `is_perfect_square(10**16 + 1)` helyesen `False`, a
+  `math.sqrt(10**16 + 1).is_integer()` viszont tévesen `True`-t ad.
+- A „valódi osztó” kifejezést kétféleképpen is használják. A `divisors` (minden
+  osztó), a `proper_divisors` (a számnál kisebb osztók, az 1-gyel együtt) és a
+  `nontrivial_divisors` (az 1 és a szám nélkül) egyértelművé teszi, melyikre
+  gondolsz.
+- A `weekday_name` és a `month_name` mindig angolul válaszol, akármilyen nyelvre
+  van állítva a gép.
+
+## Függvénylista
+
+<!-- reference-hu:start -->
+
+### Számjegyek
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `digits(n)` | A szám számjegyei listában (az előjel nem számít). | `digits(1234)` → `[1, 2, 3, 4]` |
+| `digit_sum(n)` | A szám számjegyeinek összege. | `digit_sum(1234)` → `10` |
+| `digit_product(n)` | A szám számjegyeinek szorzata. | `digit_product(1234)` → `24` |
+| `digit_count(n)` | Hány számjegyből áll a szám. | `digit_count(1234)` → `4` |
+| `reverse_number(n)` | A szám fordított számjegysorrenddel (az előjel marad). | `reverse_number(1234)` → `4321` |
+| `digital_root(n)` | Addig adja össze a számjegyeket, amíg egyjegyű szám nem marad. | `digital_root(9875)` → `2` |
+| `from_digits(digit_list)` | Számjegyek listájából összerakja a számot. | `from_digits([1, 2, 3])` → `123` |
+
+### Prímek és osztók
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `is_prime(n)` | Igaz, ha n prímszám. | `is_prime(97)` → `True` |
+| `primes_up_to(n)` | Az összes prímszám 2-től n-ig (n is benne lehet). | `primes_up_to(30)` → `[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]` |
+| `first_primes(count)` | Az első `count` darab prímszám. | `first_primes(5)` → `[2, 3, 5, 7, 11]` |
+| `next_prime(n)` | A legkisebb prímszám, amely nagyobb n-nél. | `next_prime(100)` → `101` |
+| `prime_factors(n)` | n prímtényezői növekvő sorrendben, ismétlődéssel. | `prime_factors(360)` → `[2, 2, 2, 3, 3, 5]` |
+| `factorization_string(n)` | n prímtényezős alakja szövegként, például '2^3 \* 3^2 \* 5'. | `factorization_string(360)` → `'2^3 * 3^2 * 5'` |
+| `divisors(n)` | n összes pozitív osztója növekvő sorrendben. | `divisors(12)` → `[1, 2, 3, 4, 6, 12]` |
+| `proper_divisors(n)` | n nála kisebb osztói (az 1 is köztük van). | `proper_divisors(12)` → `[1, 2, 3, 4, 6]` |
+| `nontrivial_divisors(n)` | n osztói az 1 és önmaga nélkül. | `nontrivial_divisors(12)` → `[2, 3, 4, 6]` |
+| `gcd(*numbers)` | Két vagy több egész szám legnagyobb közös osztója. | `gcd(12, 18)` → `6` |
+| `lcm(*numbers)` | Két vagy több egész szám legkisebb közös többszöröse. | `lcm(4, 6)` → `12` |
+| `is_perfect(n)` | Igaz, ha n tökéletes szám (egyenlő a nála kisebb osztói összegével). | `is_perfect(28)` → `True` |
+| `is_amicable(a, b)` | Igaz, ha a és b barátságos számpár. | `is_amicable(220, 284)` → `True` |
+| `is_perfect_square(n)` | Igaz, ha n négyzetszám (0, 1, 4, 9, 16, ...). | `is_perfect_square(49)` → `True` |
+| `is_coprime(a, b)` | Igaz, ha a-nak és b-nek az 1-en kívül nincs közös osztója. | `is_coprime(8, 15)` → `True` |
+| `is_armstrong(n)` | Igaz, ha n Armstrong-szám (nárcisztikus szám), mint a 153. | `is_armstrong(153)` → `True` |
+| `twin_primes(n)` | Az ikerprímpárok (p, p + 2), amelyeknek mindkét tagja legfeljebb n. | `twin_primes(20)` → `[(3, 5), (5, 7), (11, 13), (17, 19)]` |
+| `goldbach_pair(n)` | Egy legalább 4 páros számot két prím összegére bont (p, q), p <= q. | `goldbach_pair(28)` → `(5, 23)` |
+
+### Sorozatok és kombinatorika
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `fibonacci(n)` | Az n-edik Fibonacci-szám 0-tól számolva (0, 1, 1, 2, 3, 5, ...). | `fibonacci(10)` → `55` |
+| `fibonacci_sequence(count)` | Az első `count` darab Fibonacci-szám. | `fibonacci_sequence(8)` → `[0, 1, 1, 2, 3, 5, 8, 13]` |
+| `collatz_sequence(n)` | A Collatz-sorozat (3n + 1) n-től 1-ig. | `collatz_sequence(6)` → `[6, 3, 10, 5, 16, 8, 4, 2, 1]` |
+| `pascal_triangle(rows)` | A Pascal-háromszög első `rows` sora. | `pascal_triangle(4)` → `[[1], [1, 1], [1, 2, 1], [1, 3, 3, 1]]` |
+| `factorial(n)` | n! = 1 \* 2 \* ... \* n (és 0! = 1). | `factorial(5)` → `120` |
+| `binomial(n, k)` | 'n alatt a k': hányféleképpen lehet k elemet kiválasztani n közül. | `binomial(5, 2)` → `10` |
+| `arithmetic_term(first, difference, n)` | Számtani sorozat n-edik tagja (n 1-től számolva). | `arithmetic_term(3, 2, 10)` → `21` |
+| `arithmetic_sum(first, difference, n)` | Számtani sorozat első n tagjának összege. | `arithmetic_sum(3, 2, 10)` → `120` |
+| `geometric_term(first, ratio, n)` | Mértani sorozat n-edik tagja (n 1-től számolva). | `geometric_term(3, 2, 5)` → `48` |
+| `geometric_sum(first, ratio, n)` | Mértani sorozat első n tagjának összege. | `geometric_sum(3, 2, 5)` → `93` |
+| `subsets(items)` | Az elemek összes részhalmaza, a legkisebbtől a legnagyobbig. | `subsets([1, 2])` → `[[], [1], [2], [1, 2]]` |
+| `permutations(items, unique=False)` | Az elemek összes sorrendje (permutációja). | `permutations("abc")` → `['abc', 'acb', 'bac', 'bca', 'cab', 'cba']` |
+
+### Számrendszerek és római számok
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `to_base(n, base)` | Egész szám felírása 2-es és 36-os közötti számrendszerben (9 fölött A, B, C, ...). | `to_base(255, 16)` → `'FF'` |
+| `from_base(text, base)` | Egy 2-es és 36-os közötti számrendszerben felírt szám értéke. | `from_base("FF", 16)` → `255` |
+| `convert_base(text, source_base, target_base)` | Szám átváltása egyik számrendszerből a másikba. | `convert_base("FF", 16, 2)` → `'11111111'` |
+| `to_roman(n)` | Egész szám 1-től 3999-ig római számmal. | `to_roman(1994)` → `'MCMXCIV'` |
+| `from_roman(text)` | Egy római szám (például 'MCMXCIV') értéke. | `from_roman("MCMXCIV")` → `1994` |
+
+### Szövegek
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `is_palindrome(text, strict=False)` | Igaz, ha a szöveg (vagy szám) visszafelé olvasva ugyanaz. | `is_palindrome("A man, a plan, a canal: Panama")` → `True` |
+| `is_anagram(first, second)` | Igaz, ha a két szöveg pontosan ugyanazokból a betűkből áll. | `is_anagram("listen", "silent")` → `True` |
+| `count_vowels(text, vowels='aeiou')` | Megszámolja a magánhangzókat; az ékezetesek is számítanak ('é' = 'e'). | `count_vowels("Hello World")` → `3` |
+| `remove_accents(text)` | Leveszi az ékezeteket a betűkről, például 'é' -> 'e' és 'ő' -> 'o'. | `remove_accents("Crème brûlée")` → `'Creme brulee'` |
+| `words(text)` | Szavakra bontja a szöveget, az írásjeleket és a fölös szóközöket elhagyja. | `words("Hello,   world! It's a well-known fact.")` → `['Hello', 'world', "It's", 'a', 'well-known', 'fact']` |
+| `normalize_spaces(text)` | A szóközök, tabulátorok és sortörések sorozatait egy szóközre cseréli, a végeket levágja. | `normalize_spaces("  too    many   spaces  ")` → `'too many spaces'` |
+| `hamming_distance(first, second)` | Hány helyen tér el két egyforma hosszú szöveg (vagy lista). | `hamming_distance("karolin", "kathrin")` → `3` |
+| `rle_encode(text)` | Futáshossz-kódolás: minden betűsorozatból betű + darabszám lesz. | `rle_encode("aaabbc")` → `'a3b2c1'` |
+| `rle_decode(code)` | Visszafejti a futáshossz-kódolást: 'a3b2c1' -> 'aaabbc'. | `rle_decode("a3b2c1")` → `'aaabbc'` |
+
+### Idő és dátum
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `time_to_seconds(*time)` | Időpont átváltása az éjfél óta eltelt másodpercekre. | `time_to_seconds("01:02:03")` → `3723` |
+| `seconds_to_time(seconds)` | Másodpercek felírása 'óó:pp:mm' alakban. | `seconds_to_time(3723)` → `'01:02:03'` |
+| `time_to_minutes(*time)` | Időpont átváltása az éjfél óta eltelt percekre. | `time_to_minutes("08:30")` → `510` |
+| `minutes_to_time(minutes)` | Percek felírása 'óó:pp' alakban. | `minutes_to_time(510)` → `'08:30'` |
+| `is_leap_year(year)` | Igaz, ha az év szökőév (Gergely-naptár szerint). | `is_leap_year(2024)` → `True` |
+| `days_in_month(year, month)` | Hány napos a hónap, a szökőéveket is figyelembe véve. | `days_in_month(2024, 2)` → `29` |
+| `day_of_year(*date)` | Hányadik napja a dátum az évnek (január 1. az 1. nap). | `day_of_year(2024, 3, 1)` → `61` |
+| `days_between(first, second)` | Hány nap van két dátum között (sosem negatív). | `days_between("2024-01-01", "2024-03-01")` → `60` |
+| `weekday_name(*date)` | A dátum napjának angol neve (például 'Monday'). | `weekday_name(2026, 12, 7)` → `'Monday'` |
+| `month_name(month)` | A hónap angol neve (1 = 'January'). | `month_name(3)` → `'March'` |
+
+### Listák
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `max_indices(items, key=None)` | Az összes hely (index), ahol a legnagyobb érték áll. | `max_indices([3, 7, 2, 7])` → `[1, 3]` |
+| `min_indices(items, key=None)` | Az összes hely (index), ahol a legkisebb érték áll. | `min_indices([3, 1, 2, 1])` → `[1, 3]` |
+| `runs(items, condition=None)` | Az egymás melletti elemek szakaszai (kezdet, hossz) párokként. | `runs([0, 5, 6, 0, 7], lambda x: x > 0)` → `[(1, 2), (4, 1)]` |
+| `longest_run(items, condition=None)` | A leghosszabb szakasz (kezdet, hossz) alakban, vagy None, ha nincs ilyen. | `longest_run([0, 5, 6, 0, 7], lambda x: x > 0)` → `(1, 2)` |
+| `frequencies(items)` | Melyik elem hányszor fordul elő, a leggyakoribb elöl. | `frequencies("abca")` → `{'a': 2, 'b': 1, 'c': 1}` |
+| `most_common(items)` | A leggyakoribb elem; holtversenynél mindegyik. | `most_common([1, 2, 2, 3, 3])` → `[2, 3]` |
+| `partition(items, condition)` | Szétválogatja az elemeket: amelyek teljesítik a feltételt, és amelyek nem. | `partition([1, 2, 3, 4], lambda x: x % 2 == 0)` → `([2, 4], [1, 3])` |
+| `unique(items)` | Elhagyja az ismétlődő elemeket, de megtartja az eredeti sorrendet. | `unique([3, 1, 3, 2, 1])` → `[3, 1, 2]` |
+| `duplicates(items)` | Azok az elemek, amelyek többször is előfordulnak, mindegyik egyszer. | `duplicates([1, 2, 2, 3, 3, 3])` → `[2, 3]` |
+| `differences(items)` | A szomszédos elemek különbségei (következő - előző). | `differences([1, 4, 9, 16])` → `[3, 5, 7]` |
+| `is_sorted(items, reverse=False, strict=False)` | Igaz, ha az elemek növekvő sorrendben vannak. | `is_sorted([1, 2, 2, 5])` → `True` |
+| `peaks(items)` | Azok a helyek, ahol az elem nagyobb mindkét szomszédjánál. | `peaks([1, 3, 2, 5, 4])` → `[1, 3]` |
+| `chunks(items, size)` | Adott méretű darabokra vágja az elemeket; az utolsó lehet rövidebb. | `chunks([1, 2, 3, 4, 5, 6, 7], 3)` → `[[1, 2, 3], [4, 5, 6], [7]]` |
+| `merge_sorted(first, second)` | Két rendezett listát egy rendezett listává fésül össze. | `merge_sorted([1, 4, 9], [2, 3, 10])` → `[1, 2, 3, 4, 9, 10]` |
+| `binary_search(items, target)` | Bináris kereséssel megkeresi az elemet egy rendezett listában, és az első helyét adja. | `binary_search([1, 3, 5, 7, 9], 7)` → `3` |
+
+### Rácsok
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `neighbors(row, col, height, width, diagonal=True)` | A (sor, oszlop) mező szomszédai egy magasság x szélesség méretű rácson belül. | `neighbors(0, 0, 3, 3)` → `[(0, 1), (1, 0), (1, 1)]` |
+
+### Geometria
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `distance(p, q)` | Két pont távolsága (bármennyi koordinátával). | `distance((0, 0), (3, 4))` → `5.0` |
+| `is_triangle(a, b, c)` | Igaz, ha a három hosszból háromszög szerkeszthető. | `is_triangle(3, 4, 5)` → `True` |
+| `triangle_area(a, b, c)` | A háromszög területe a három oldalából (Hérón-képlet). | `triangle_area(3, 4, 5)` → `6.0` |
+| `is_right_triangle(a, b, c)` | Igaz, ha a három oldal derékszögű háromszöget alkot (bármilyen sorrendben). | `is_right_triangle(5, 3, 4)` → `True` |
+| `polygon_perimeter(points)` | A sokszög kerülete a sorrendben megadott csúcsaiból. | `polygon_perimeter([(0, 0), (4, 0), (4, 3)])` → `12.0` |
+| `polygon_area(points)` | A sokszög területe a sorrendben megadott csúcsaiból. | `polygon_area([(0, 0), (4, 0), (4, 3)])` → `6.0` |
+
+### Statisztika
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `mean(numbers)` | A számok átlaga (számtani közepe). | `mean([1, 2, 3, 4])` → `2.5` |
+| `median(numbers)` | A számok mediánja (a rendezés utáni középső érték). | `median([1, 3, 2])` → `2` |
+| `mode(items)` | A leggyakoribb érték(ek): a most_common() matekos néven. | `mode([1, 2, 2, 3, 3])` → `[2, 3]` |
+| `std_dev(numbers, sample=False)` | A számok szórása (alapból n-nel oszt, ahogy az iskolában). | `std_dev([2, 4, 4, 4, 5, 5, 7, 9])` → `2.0` |
+
+### Kerekítés, százalék, egyenletek
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `round_half_up(x, digits=0)` | Kerekítés úgy, ahogy az iskolában: a feles értékek a nullától távolabbra kerekednek, 2.5-ből 3 lesz. | `round_half_up(2.5)` → `3` |
+| `percent(part, whole, digits=None)` | Hány százaléka a rész az egésznek, kérésre kerekítve. | `percent(15, 60)` → `25.0` |
+| `solve_quadratic(a, b, c)` | Megoldja az a\*x^2 + b\*x + c = 0 egyenletet; a valós megoldások növekvő sorrendben. | `solve_quadratic(1, -3, 2)` → `[1.0, 2.0]` |
+
+### Eszközök
+
+| Függvény | Mit csinál | Példa |
+| --- | --- | --- |
+| `show_source(func, docstrings=True)` | Kiírja a függvény kódját mindazzal együtt, ami kell hozzá, bemásolható formában. | `show_source("digit_sum", docstrings=False)` |
+| `cheatsheet(search='')` | Kiírja az összes függvényt egysoros leírással és példával. | `cheatsheet("roman")` |
+
+<!-- reference-hu:end -->
+
+## Fejlesztés
+
+A forráskód itt található: https://github.com/Gy-mods/Math-Quality-of-Life-Py
+
+```
+python -m unittest discover -s tests   # tesztek (minden fenti példa egyben teszt is)
+python scripts/make_readme.py          # a két függvénylista frissítése ebben a fájlban
+```
+
+Új verzió kiadása a PyPI-ra:
+[PUBLISHING.md](https://github.com/Gy-mods/Math-Quality-of-Life-Py/blob/main/PUBLISHING.md) (angolul).
+
+## Licenc
 
 MIT

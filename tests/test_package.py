@@ -52,13 +52,43 @@ class PackageTests(unittest.TestCase):
                 with self.subTest(file=path.name, pattern=pattern):
                     self.assertIsNone(re.search(pattern, text))
 
-    def test_readme_reference_is_up_to_date(self):
-        spec = importlib.util.spec_from_file_location("make_readme", ROOT / "scripts" / "make_readme.py")
-        make_readme = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(make_readme)
+    def load_script(self, name):
+        spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_readme_references_are_up_to_date(self):
+        make_readme = self.load_script("make_readme")
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertEqual(make_readme.current_reference(readme), make_readme.build_reference(),
-                         "README.md is out of date, run: python scripts/make_readme.py")
+        for language in ("en", "hu"):
+            with self.subTest(language=language):
+                self.assertEqual(make_readme.current_reference(readme, language),
+                                 make_readme.build_reference(language),
+                                 "README.md is out of date, run: python scripts/make_readme.py")
+
+    def test_every_function_has_a_hungarian_summary(self):
+        readme_hu = self.load_script("readme_hu")
+        self.assertEqual(set(readme_hu.SUMMARIES), set(mathqol.__all__))
+        for name, summary in readme_hu.SUMMARIES.items():
+            with self.subTest(name=name):
+                self.assertTrue(summary.endswith("."))
+        titles = {sys.modules[getattr(mathqol, name).__module__].__doc__.strip().splitlines()[0]
+                  for name in mathqol.__all__}
+        self.assertEqual(set(readme_hu.TITLES), titles)
+
+    def test_readme_count_and_copy_example_match_the_code(self):
+        from mathqol import tools
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        count = len(mathqol.__all__)
+        self.assertIn(f"{count} small functions", readme)
+        self.assertIn(f"{count} kis függvény", readme)
+        expected = tools._snippet("is_perfect", docstrings=False)
+        blocks = readme.split('>>> show_source("is_perfect", docstrings=False)\n')[1:]
+        self.assertEqual(len(blocks), 2)  # the English and the Hungarian part
+        for block in blocks:
+            self.assertEqual(block.split("```")[0].rstrip("\n"), expected)
 
     def test_version_lives_in_one_place(self):
         self.assertRegex(mathqol.__version__, r"^\d+\.\d+\.\d+$")
